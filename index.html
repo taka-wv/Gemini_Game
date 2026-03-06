@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>ブロック避けゲーム</title>
+  <style>
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      font-family: sans-serif;
+      background-color: #2c3e50;
+      color: white;
+      margin: 0;
+      padding: 20px;
+    }
+    h1 {
+      margin: 10px 0;
+    }
+    canvas {
+      background-color: #ecf0f1;
+      border-radius: 8px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+    }
+    p {
+      margin-top: 15px;
+      font-size: 1.1em;
+    }
+    button {
+      margin-top: 10px;
+      padding: 10px 20px;
+      font-size: 1em;
+      cursor: pointer;
+      background-color: #3498db;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      display: none;
+    }
+    button:hover {
+      background-color: #2980b9;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>ブロック避けゲーム</h1>
+  <canvas id="gameCanvas" width="400" height="500"></canvas>
+  <p>遊び方: <strong>「←」「→」キー</strong>で青いブロックを動かし、落ちてくる赤いブロックを避けてください。</p>
+  <button id="restartBtn" onclick="resetGame()">もう一度遊ぶ</button>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const restartBtn = document.getElementById("restartBtn");
+
+    // プレイヤーの設定
+    const player = {
+      x: 175,
+      y: 430,
+      width: 50,
+      height: 50,
+      color: "#3498db",
+      dx: 0,
+      speed: 5
+    };
+
+    // 障害物とゲームの状態
+    let obstacles = [];
+    let frame = 0;
+    let score = 0;
+    let isGameOver = false;
+    let animationId;
+
+    // キー入力の監視
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight" || e.key === "Right") {
+        player.dx = player.speed;
+      } else if (e.key === "ArrowLeft" || e.key === "Left") {
+        player.dx = -player.speed;
+      }
+    });
+
+    document.addEventListener("keyup", (e) => {
+      if (e.key === "ArrowRight" || e.key === "Right" || e.key === "ArrowLeft" || e.key === "Left") {
+        player.dx = 0;
+      }
+    });
+
+    // プレイヤーの描画
+    function drawPlayer() {
+      ctx.fillStyle = player.color;
+      ctx.fillRect(player.x, player.y, player.width, player.height);
+    }
+
+    // 障害物の描画と移動
+    function handleObstacles() {
+      // フレームごとに障害物を追加（徐々に難しくなる）
+      let obstacleFrequency = Math.max(20, 60 - Math.floor(score / 50));
+      if (frame % obstacleFrequency === 0) {
+        let x = Math.random() * (canvas.width - 40);
+        obstacles.push({ x: x, y: 0, width: 40, height: 40, speed: 3 + Math.random() * 2 + (score / 300) });
+      }
+
+      for (let i = 0; i < obstacles.length; i++) {
+        let obs = obstacles[i];
+        obs.y += obs.speed;
+        ctx.fillStyle = "#e74c3c";
+        ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
+
+        // 衝突判定
+        if (
+          player.x < obs.x + obs.width &&
+          player.x + player.width > obs.x &&
+          player.y < obs.y + obs.height &&
+          player.y + player.height > obs.y
+        ) {
+          isGameOver = true;
+        }
+      }
+
+      // 画面外に出た障害物を削除
+      obstacles = obstacles.filter(obs => obs.y < canvas.height);
+    }
+
+    // スコアの描画
+    function drawScore() {
+      ctx.fillStyle = "#2c3e50";
+      ctx.font = "20px sans-serif";
+      ctx.fillText(`スコア: ${score}`, 10, 30);
+    }
+
+    // ゲームオーバーの表示
+    function showGameOver() {
+      ctx.fillStyle = "rgba(0, 0, 0, 0.5)";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "white";
+      ctx.font = "30px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("ゲームオーバー", canvas.width / 2, canvas.height / 2 - 20);
+      ctx.font = "20px sans-serif";
+      ctx.fillText(`最終スコア: ${score}`, canvas.width / 2, canvas.height / 2 + 20);
+      restartBtn.style.display = "block";
+    }
+
+    // メインループ
+    function update() {
+      if (isGameOver) {
+        showGameOver();
+        return;
+      }
+
+      // キャンバスのクリア
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // プレイヤーの移動と壁の判定
+      player.x += player.dx;
+      if (player.x < 0) player.x = 0;
+      if (player.x + player.width > canvas.width) player.x = canvas.width - player.width;
+
+      drawPlayer();
+      handleObstacles();
+      drawScore();
+
+      score++;
+      frame++;
+      animationId = requestAnimationFrame(update);
+    }
+
+    // ゲームリセット関数
+    function resetGame() {
+      player.x = 175;
+      obstacles = [];
+      score = 0;
+      frame = 0;
+      isGameOver = false;
+      restartBtn.style.display = "none";
+      ctx.textAlign = "left"; // テキスト配置を元に戻す
+      update();
+    }
+
+    // ゲーム開始
+    update();
+  </script>
+
+</body>
+</html>
